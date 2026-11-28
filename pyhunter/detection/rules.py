@@ -1,14 +1,13 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import yaml
 
-# Define the fields that every detection rule must contain
-REQUIRED = [
-    "name", "event_type", "group_by", "threshold",
-    "window_seconds", "severity", "mitre"
-]
+# Fields EVERY rule must have
+REQUIRED = ["name", "event_type", "group_by", "threshold",
+            "window_seconds", "severity", "mitre"]
+# Fields the Rule object knows about; any other key in the YAML goes into 'params'
+KNOWN = REQUIRED + ["description"]
 
 
-# Define the structure of a detection rule
 @dataclass
 class Rule:
     name: str
@@ -19,27 +18,24 @@ class Rule:
     severity: str
     mitre: str
     description: str = ""
+    # Extra settings that only some rules need (for example entropy_threshold for DNS)
+    params: dict = field(default_factory=dict)
 
 
-# Load a YAML file and convert it into a Rule object
 def load_rule(path):
-
-    # Open the YAML file and read its content
     with open(path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
-    # Check that the YAML content is a dictionary
     if not isinstance(data, dict):
         raise ValueError(f"Rule file {path} is empty or not valid YAML")
 
-    # Find any required fields missing from the YAML file
     missing = [key for key in REQUIRED if key not in data]
-
-    # Stop loading if a required field is missing
     if missing:
         raise ValueError(f"Rule file {path} is missing: {', '.join(missing)}")
 
-    # Create a Rule object using the YAML values
+    # Every key we do not know goes into 'params' (a small dictionary)
+    params = {key: value for key, value in data.items() if key not in KNOWN}
+
     return Rule(
         name=data["name"],
         event_type=data["event_type"],
@@ -49,4 +45,5 @@ def load_rule(path):
         severity=data["severity"],
         mitre=data["mitre"],
         description=data.get("description", ""),
+        params=params,
     )

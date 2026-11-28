@@ -1,0 +1,10 @@
+name: dns_high_entropy
+description: A host asks for many different random-looking domain names
+event_type: dns_query
+group_by: src_ip
+threshold: 5               # number of DIFFERENT suspicious domains
+window_seconds: 120        # inside this many seconds
+severity: medium
+mitre: T1071.004
+entropy_threshold: 3.0     # a name this random (or more) looks suspicious
+min_length: 12             # short names can never look random, so they are ignored
