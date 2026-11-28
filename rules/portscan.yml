@@ -1,0 +1,8 @@
+name: port_scan
+description: One source IP probes many different ports in a short time
+event_type: tcp_syn
+group_by: src_ip
+threshold: 20            # number of DIFFERENT ports
+window_seconds: 10       # inside this many seconds
+severity: medium
+mitre: T1046
