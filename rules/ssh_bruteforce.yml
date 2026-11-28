@@ -3,6 +3,7 @@ name: ssh_bruteforce
 
 # Explain what the rule detects
 description: Many failed SSH logins from one source IP
+detector: bruteforce                # which Python detector runs this rule
 
 # Analyze only failed authentication events
 event_type: auth_failure

@@ -1,0 +1,10 @@
+name: ssh_bruteforce_success
+description: Many failed logins followed by a successful login from the same IP
+detector: compromise            # which Python detector runs this rule
+event_type: auth_failure        # the failures to look back at
+group_by: src_ip
+threshold: 10                   # at least this many failures...
+window_seconds: 300             # ...in the 5 minutes BEFORE the successful login
+severity: critical
+mitre: T1110
+success_event_type: auth_success

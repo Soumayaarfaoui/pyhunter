@@ -1,5 +1,7 @@
 name: dns_high_entropy
 description: A host asks for many different random-looking domain names
+detector: dns_entropy               # which Python detector runs this rule
+
 event_type: dns_query
 group_by: src_ip
 threshold: 5               # number of DIFFERENT suspicious domains
