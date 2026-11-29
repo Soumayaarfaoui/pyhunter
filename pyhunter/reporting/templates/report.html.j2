@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyHunter incident report, {{ r.generated_at | day }}</title>
+<style>
+:root {
+  --bg: #f6f5f2; --surface: #ffffff; --ink: #1d2330; --muted: #5b6475; --line: #dcdad3;
+  --critical: #b3261e; --high: #c4570c; --medium: #8a6a00; --low: #3d6a8a;
+  --critical-bg: #fbe9e7; --high-bg: #fdeee0; --medium-bg: #faf1d2; --low-bg: #e6eff5; --none-bg: #e8f1e6;
+  --good: #2e6b3a; --bad: #b3261e; --code-bg: #f0eee8;
+  --serif: Charter, "Iowan Old Style", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171d; --surface: #1c2028; --ink: #e8e9ec; --muted: #9aa2b1; --line: #323846;
+    --critical: #ff8a80; --high: #ffb27a; --medium: #e6c35c; --low: #86b8d9;
+    --critical-bg: #3a1d1b; --high-bg: #3a2616; --medium-bg: #33290e; --low-bg: #1a2a36; --none-bg: #1b2d1f;
+    --good: #7fcf8c; --bad: #ff8a80; --code-bg: #232833;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); }
+main { max-width: 62rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+h1, h2, h3 { font-family: var(--serif); line-height: 1.2; margin: 0; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.35rem; margin: 2.5rem 0 1rem; }
+h3 { font-size: 1.15rem; }
+a { color: inherit; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--low); outline-offset: 2px; }
+code, .mono { font-family: var(--mono); font-size: .9em; }
+.muted { color: var(--muted); }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; align-items: baseline; }
+.inputs { margin: .75rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .9rem; }
+.inputs li { display: inline-block; margin-right: 1.25rem; }
+
+/* verdict */
+.verdict { margin-top: 1.5rem; padding: 1.25rem 1.5rem; border-left: 8px solid var(--c); background: var(--bg-c); border-radius: 4px; }
+.verdict.critical { --c: var(--critical); --bg-c: var(--critical-bg); }
+.verdict.high { --c: var(--high); --bg-c: var(--high-bg); }
+.verdict.medium { --c: var(--medium); --bg-c: var(--medium-bg); }
+.verdict.low { --c: var(--low); --bg-c: var(--low-bg); }
+.verdict.none { --c: var(--good); --bg-c: var(--none-bg); }
+.verdict h2 { margin: 0 0 .35rem; font-size: 1.6rem; color: var(--c); }
+.counts { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: .9rem 0 0; padding: 0; list-style: none; }
+.counts b { font-size: 1.15rem; }
+
+/* tactic chain: a real sequence */
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 1.1rem 0 0; padding: 0; list-style: none; }
+.chain li { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .25rem .8rem; font-size: .9rem; }
+.chain li + li::before { content: "\2192"; margin-right: .6rem; color: var(--muted); }
+.chain li + li { padding-left: .6rem; }
+
+/* timeline */
+.timeline { list-style: none; margin: 0; padding: 0 0 0 1.1rem; border-left: 2px solid var(--line); }
+.timeline li { position: relative; padding: .4rem 0 .9rem 1.1rem; display: grid; grid-template-columns: 5.5rem 1fr; gap: .25rem 1rem; }
+.timeline li::before { content: ""; position: absolute; left: -1.65rem; top: .85rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--c); border: 2px solid var(--bg); }
+.timeline .time { font-family: var(--mono); color: var(--muted); font-size: .9rem; padding-top: .1rem; }
+.timeline li.critical { --c: var(--critical); } .timeline li.high { --c: var(--high); }
+.timeline li.medium { --c: var(--medium); } .timeline li.low { --c: var(--low); }
+
+/* severity tag: text + colour, never colour alone */
+.tag { display: inline-block; padding: .05rem .55rem; border-radius: 4px; font-size: .85rem; font-weight: 600; color: var(--c); background: var(--bg-c); border: 1px solid var(--c); }
+.tag.critical { --c: var(--critical); --bg-c: var(--critical-bg); }
+.tag.high { --c: var(--high); --bg-c: var(--high-bg); }
+.tag.medium { --c: var(--medium); --bg-c: var(--medium-bg); }
+.tag.low { --c: var(--low); --bg-c: var(--low-bg); }
+
+/* alert cards */
+.alert { background: var(--surface); border: 1px solid var(--line); border-left: 8px solid var(--c); border-radius: 4px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+.alert.critical { --c: var(--critical); } .alert.high { --c: var(--high); }
+.alert.medium { --c: var(--medium); } .alert.low { --c: var(--low); }
+.alert header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
+.alert header .id { font-family: var(--mono); color: var(--muted); }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.25rem; margin: 1rem 0; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; }
+.rep-good { color: var(--good); } .rep-bad { color: var(--bad); font-weight: 600; }
+.alert h4 { margin: 1.25rem 0 .4rem; font-size: 1rem; }
+.alert ul.actions { margin: 0; padding-left: 1.25rem; }
+.alert ul.actions li { margin-bottom: .3rem; }
+details { margin-top: 1.25rem; }
+summary { cursor: pointer; font-weight: 600; }
+.scroll { overflow-x: auto; margin-top: .6rem; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; }
+td.mono { background: transparent; }
+.note { font-size: .85rem; color: var(--muted); margin: .4rem 0 0; }
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+@media (max-width: 36rem) { .timeline li { grid-template-columns: 1fr; } dl.facts { grid-template-columns: 1fr; } dl.facts dd { margin-bottom: .4rem; } }
+@media print { body { background: #fff; } .alert { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+
+<div class="top">
+  <h1>Incident report</h1>
+  <span class="muted">{{ r.generated_at | day }}, {{ r.generated_at | clock }}</span>
+</div>
+{% if r.inputs %}
+<ul class="inputs">
+{% for name, value in r.inputs.items() %}
+  <li>{{ name }}: <code>{{ value }}</code></li>
+{% endfor %}
+</ul>
+{% endif %}
+
+{% set s = r.summary %}
+<section class="verdict {{ s.highest_severity }}" aria-label="Summary">
+{% if s.alerts == 0 %}
+  <h2>No suspicious activity found</h2>
+  <p>PyHunter analyzed {{ s.events_analyzed }} events and no detection rule fired.</p>
+{% else %}
+  <h2>Highest severity: {{ s.highest_severity }}</h2>
+  <p>{{ s.alerts }} alert{{ "s" if s.alerts != 1 }} from {{ s.events_analyzed }} events, involving
+     {{ s.source_ips | length }} source IP{{ "s" if s.source_ips | length != 1 }}:
+     {% for ip in s.source_ips %}<code>{{ ip }}</code>{{ ", " if not loop.last }}{% endfor %}.</p>
+  <ul class="counts">
+  {% for level in ["critical", "high", "medium", "low"] %}
+    <li><b>{{ s.by_severity[level] }}</b> {{ level }}</li>
+  {% endfor %}
+  </ul>
+  {% if s.tactics %}
+  <ul class="chain" aria-label="ATT&amp;CK tactics in the order they happened">
+  {% for t in s.tactics %}<li>{{ t }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+{% endif %}
+</section>
+
+{% if r.timeline %}
+<h2>What happened, in order</h2>
+<ol class="timeline">
+{% for t in r.timeline %}
+  <li class="{{ t.severity }}">
+    <span class="time">{{ t.time | clock }}</span>
+    <span><a href="#{{ t.id }}"><b>{{ t.id }}</b> {{ t.rule }}</a> <span class="tag {{ t.severity }}">{{ t.severity }}</span>
+      <span class="muted">from <code>{{ t.src_ip }}</code></span></span>
+  </li>
+{% endfor %}
+</ol>
+
+<h2>Alerts, most serious first</h2>
+{% for a in r.alerts %}
+<article class="alert {{ a.severity }}" id="{{ a.id }}">
+  <header>
+    <span class="id">{{ a.id }}</span>
+    <h3>{{ a.rule }}</h3>
+    <span class="tag {{ a.severity }}">{{ a.severity }}</span>
+  </header>
+
+  <dl class="facts">
+    <dt>ATT&amp;CK technique</dt>
+    <dd><a href="{{ a.mitre.url }}" rel="noopener">{{ a.mitre.id }} {{ a.mitre.name }}</a>, tactic: {{ a.mitre.tactic }}</dd>
+    <dt>Source IP</dt>
+    <dd><code>{{ a.src_ip }}</code></dd>
+    <dt>When</dt>
+    <dd>{{ a.first_seen | day }}, {{ a.first_seen | clock }} to {{ a.last_seen | clock }} ({{ duration(a.first_seen, a.last_seen) }})</dd>
+    <dt>Events matched</dt>
+    <dd>{{ a.count }}</dd>
+    <dt>VirusTotal</dt>
+    <dd class="rep-{{ a.reputation | reputation_tone }}">{{ a.reputation | reputation_text }}</dd>
+  </dl>
+
+  <h4>Recommended actions</h4>
+  <ul class="actions">
+  {% for action in a.recommended_actions %}
+    <li>{{ action }}</li>
+  {% endfor %}
+  </ul>
+
+  <details {{ "open" if a.severity == "critical" }}>
+    <summary>Evidence ({{ a.evidence | length }} of {{ a.evidence_total }} events shown)</summary>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Time</th><th>Source</th><th>Type</th><th>Source IP</th><th>Dest. port</th><th>User</th><th>Details</th></tr></thead>
+      <tbody>
+      {% for e in a.evidence %}
+        <tr>
+          <td class="mono">{{ e.timestamp | clock }}</td>
+          <td>{{ e.source }}</td>
+          <td>{{ e.event_type }}</td>
+          <td class="mono">{{ e.src_ip or "" }}</td>
+          <td class="mono">{{ e.dst_port if e.dst_port is not none else "" }}</td>
+          <td>{{ e.user or "" }}</td>
+          <td class="mono">{{ e.extra | extra_text }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if a.evidence_total > a.evidence | length %}
+    <p class="note">The full evidence ({{ a.evidence_total }} events) is in the JSON report.</p>
+    {% endif %}
+  </details>
+</article>
+{% endfor %}
+{% endif %}
+
+<footer>
+  Generated by PyHunter {{ r.version }}. Detections are leads for an analyst to confirm, not verdicts.
+</footer>
+
+</main>
+</body>
+</html>
